@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto Depo — Launcx</title>
+<style>
+  body{font-family:system-ui;margin:0;background:#f8fafc;color:#0f172a}
+  .wrap{padding:12px}
+  .card{background:#fff;border-radius:10px;padding:10px;border:1px solid #e2e8f0;max-width:640px;margin:10px auto}
+  img{width:300px;height:300px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="card">
+      <h3 id="title">Loading...</h3>
+      <div id="meta"></div>
+      <div id="qr" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+<script>
+function setContent(data) {
+  document.getElementById('title').textContent = 'QRIS — ' + (data.orderId || '');
+  document.getElementById('meta').textContent = 'Player: ' + (data.playerId || '-') + ' — Amount: ' + (data.totalAmount || '-');
+  if (data.qrPayload) {
+    const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(data.qrPayload);
+    document.getElementById('qr').innerHTML = '<img src="'+qrUrl+'" alt="QRIS">';
+  } else {
+    document.getElementById('qr').textContent = 'QR payload not present';
+  }
+  setTimeout(()=> {
+    const h = document.documentElement.scrollHeight;
+    parent.postMessage(JSON.stringify({ height: h }), '*');
+  }, 150);
+}
+
+(function tryFromParam(){
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const b = params.get('data');
+    if (b) {
+      const parsed = JSON.parse(atob(b));
+      setContent(parsed);
+      return;
+    }
+  } catch(e){}
+})();
+
+window.addEventListener('message', (ev) => {
+  try {
+    const d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+    if (d && (d.username || d.qrPayload)) {
+      setContent(d);
+    }
+  } catch(e){}
+});
+</script>
+</body>
+</html>
